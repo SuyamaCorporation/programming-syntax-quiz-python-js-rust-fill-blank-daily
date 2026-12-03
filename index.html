@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>プログラミング構文クイズ</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+.code-block { font-family: 'Courier New', monospace; }
+.blank { background: #3b82f6; color: transparent; border-radius: 4px; padding: 0 2px; user-select: none; }
+</style>
+</head>
+<body class="bg-gray-900 text-white min-h-screen">
+<div class="max-w-2xl mx-auto p-4">
+  <h1 class="text-2xl font-bold text-green-400 mb-1">プログラミング構文クイズ</h1>
+  <p class="text-sm text-gray-400 mb-4">Python / JavaScript / Rust 穴埋め問題</p>
+
+  <!-- Filter bar -->
+  <div class="flex gap-3 mb-5 flex-wrap">
+    <div class="flex gap-2" role="group" aria-label="言語フィルタ">
+      <button onclick="setLang('')"  id="lang_all"    class="px-3 py-1 rounded-full text-xs bg-gray-700 hover:bg-gray-600 focus:outline-none focus:ring-2 focus:ring-gray-400 border-2 border-transparent" aria-pressed="true">全言語</button>
+      <button onclick="setLang('python')" id="lang_python" class="px-3 py-1 rounded-full text-xs bg-yellow-900 hover:bg-yellow-800 focus:outline-none focus:ring-2 focus:ring-yellow-400 border-2 border-transparent" aria-pressed="false">Python</button>
+      <button onclick="setLang('js')"    id="lang_js"    class="px-3 py-1 rounded-full text-xs bg-blue-900 hover:bg-blue-800 focus:outline-none focus:ring-2 focus:ring-blue-400 border-2 border-transparent" aria-pressed="false">JavaScript</button>
+      <button onclick="setLang('rust')"  id="lang_rust"  class="px-3 py-1 rounded-full text-xs bg-orange-900 hover:bg-orange-800 focus:outline-none focus:ring-2 focus:ring-orange-400 border-2 border-transparent" aria-pressed="false">Rust</button>
+    </div>
+    <div class="flex gap-2" role="group" aria-label="難易度フィルタ">
+      <button onclick="setDiff('')"       id="diff_all"    class="px-3 py-1 rounded-full text-xs bg-gray-700 hover:bg-gray-600 focus:outline-none focus:ring-2 focus:ring-gray-400 border-2 border-transparent" aria-pressed="true">全難易度</button>
+      <button onclick="setDiff('beginner')" id="diff_beginner" class="px-3 py-1 rounded-full text-xs bg-green-900 hover:bg-green-800 focus:outline-none focus:ring-2 focus:ring-green-400 border-2 border-transparent" aria-pressed="false">入門</button>
+      <button onclick="setDiff('mid')"    id="diff_mid"   class="px-3 py-1 rounded-full text-xs bg-yellow-900 hover:bg-yellow-800 focus:outline-none focus:ring-2 focus:ring-yellow-400 border-2 border-transparent" aria-pressed="false">中級</button>
+      <button onclick="setDiff('adv')"    id="diff_adv"   class="px-3 py-1 rounded-full text-xs bg-red-900 hover:bg-red-800 focus:outline-none focus:ring-2 focus:ring-red-400 border-2 border-transparent" aria-pressed="false">上級</button>
+    </div>
+  </div>
+
+  <!-- Progress -->
+  <div class="bg-gray-800 rounded-xl p-4 mb-4">
+    <div class="flex justify-between text-sm mb-2">
+      <span id="progressLabel" class="text-gray-300">問題 1 / 10</span>
+      <span id="scoreLabel" class="text-green-400 font-semibold">正解: 0</span>
+    </div>
+    <div class="bg-gray-700 rounded-full h-2">
+      <div id="progressBar" class="bg-green-500 h-2 rounded-full transition-all duration-300" style="width:0%"></div>
+    </div>
+    <div class="text-xs text-gray-400 mt-1">応答時間: <span id="timeLabel">-</span></div>
+  </div>
+
+  <!-- Question card -->
+  <div id="questionCard" class="bg-gray-800 rounded-xl p-6 mb-4">
+    <div class="flex gap-2 mb-3">
+      <span id="langBadge" class="text-xs px-2 py-1 rounded-full bg-gray-700 text-gray-300"></span>
+      <span id="diffBadge" class="text-xs px-2 py-1 rounded-full bg-gray-700 text-gray-300"></span>
+    </div>
+    <p id="questionText" class="text-sm text-gray-300 mb-3"></p>
+    <div id="codeDisplay" class="code-block bg-gray-900 rounded-lg p-4 text-sm text-green-300 mb-4 overflow-auto"></div>
+
+    <div id="choiceGrid" class="grid grid-cols-2 gap-3"></div>
+    <div id="feedbackBox" class="hidden mt-4 p-3 rounded-lg text-sm"></div>
+  </div>
+
+  <div class="flex gap-3">
+    <button id="nextBtn" onclick="nextQuestion()" class="hidden px-5 py-2 bg-blue-600 hover:bg-blue-500 rounded-lg font-medium focus:outline-none focus:ring-2 focus:ring-blue-400" aria-label="次の問題">次の問題 →</button>
+    <button onclick="restartQuiz()" class="px-5 py-2 bg-gray-700 hover:bg-gray-600 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-gray-400" aria-label="クイズをリスタート">リスタート</button>
+  </div>
+
+  <div id="finalResult" class="hidden bg-gray-800 rounded-xl p-6 mt-4 text-center"></div>
+</div>
+
+<script>
+const ALL_QUESTIONS = [
+  // Python - beginner
+  { lang:'python', diff:'beginner', text:'変数に整数を代入する', code:'x ___ 42', answer:'=', choices:['=','==','->',':='] },
+  { lang:'python', diff:'beginner', text:'関数を定義する', code:'___ greet(name):\n    return "Hello " + name', answer:'def', choices:['def','function','fn','func'] },
+  { lang:'python', diff:'beginner', text:'リストを作成する', code:'fruits = ___["apple", "banana"]', answer:'', choices:['[]','()','{}','<>'] },
+  { lang:'python', diff:'beginner', text:'リストの要素を取得する（先頭）', code:'fruits = ["apple", "banana"]\nprint(fruits[___])', answer:'0', choices:['0','1','-0','first'] },
+  { lang:'python', diff:'beginner', text:'if文の構文', code:'if x > 0___\n    print("positive")', answer:':', choices:[':',';','{','=>'] },
+  { lang:'python', diff:'beginner', text:'forループ', code:'for i in ___(10):\n    print(i)', answer:'range', choices:['range','list','iter','loop'] },
+  { lang:'python', diff:'beginner', text:'文字列の長さを取得', code:'s = "hello"\nprint(___(s))', answer:'len', choices:['len','size','count','length'] },
+  { lang:'python', diff:'mid', text:'リスト内包表記', code:'squares = [x**2 ___ x in range(10)]', answer:'for', choices:['for','each','while','in'] },
+  { lang:'python', diff:'mid', text:'辞書のキー一覧を取得', code:'d = {"a":1}\nkeys = d.___()' , answer:'keys', choices:['keys','items','values','list'] },
+  { lang:'python', diff:'mid', text:'例外処理', code:'try:\n    x = 1/0\n___ ZeroDivisionError:\n    print("error")', answer:'except', choices:['except','catch','rescue','handle'] },
+  { lang:'python', diff:'mid', text:'lambda式', code:'double = ___ x: x * 2', answer:'lambda', choices:['lambda','fn','def','arrow'] },
+  { lang:'python', diff:'adv', text:'デコレータの構文', code:'___my_decorator\ndef my_func(): pass', answer:'@', choices:['@','#','!','*'] },
+  // JS - beginner
+  { lang:'js', diff:'beginner', text:'変数宣言（再代入可）', code:'___ count = 0;', answer:'let', choices:['let','var','const','def'] },
+  { lang:'js', diff:'beginner', text:'定数宣言', code:'___ PI = 3.14;', answer:'const', choices:['const','let','final','var'] },
+  { lang:'js', diff:'beginner', text:'アロー関数', code:'const add = (a, b) ___ a + b;', answer:'=>', choices:['=>','->',':','='] },
+  { lang:'js', diff:'beginner', text:'厳密等価演算子', code:'if (a ___ b) { ... }', answer:'===', choices:['===','==','=','!=='] },
+  { lang:'js', diff:'beginner', text:'配列の末尾に追加', code:'arr.___(42);', answer:'push', choices:['push','append','add','insert'] },
+  { lang:'js', diff:'mid', text:'非同期関数宣言', code:'___ function fetchData() {\n  return fetch(url);\n}', answer:'async', choices:['async','await','defer','sync'] },
+  { lang:'js', diff:'mid', text:'分割代入（配列）', code:'const [first, ___second] = [1, 2, 3];', answer:'...', choices:['...','..','*','rest'] },
+  { lang:'js', diff:'mid', text:'Optional Chaining', code:'const name = user___address?.city;', answer:'?.', choices:['?.','?.','?','||'] },
+  { lang:'js', diff:'mid', text:'Promise の結果を待つ', code:'const data = ___ fetch(url);', answer:'await', choices:['await','async','then','yield'] },
+  { lang:'js', diff:'adv', text:'ジェネレータ関数', code:'function___ counter() {\n  yield 1; yield 2;\n}', answer:'*', choices:['*','async','gen','yield'] },
+  // Rust - beginner
+  { lang:'rust', diff:'beginner', text:'変数宣言（不変）', code:'___ x = 5;', answer:'let', choices:['let','var','const','def'] },
+  { lang:'rust', diff:'beginner', text:'可変変数宣言', code:'let ___ y = 10;', answer:'mut', choices:['mut','var','mutable','ref'] },
+  { lang:'rust', diff:'beginner', text:'関数定義', code:'___ add(a: i32, b: i32) -> i32 {\n    a + b\n}', answer:'fn', choices:['fn','fun','def','func'] },
+  { lang:'rust', diff:'beginner', text:'コンソール出力マクロ', code:'___!("Hello, {}!", name);', answer:'println', choices:['println','print','echo','log'] },
+  { lang:'rust', diff:'beginner', text:'所有権の移動を防ぐ参照', code:'fn print_len(s: ___String) {\n    println!("{}", s.len());\n}', answer:'&', choices:['&','*','@','ref'] },
+  { lang:'rust', diff:'mid', text:'match式', code:'___ x {\n    1 => "one",\n    _ => "other",\n}', answer:'match', choices:['match','switch','case','if'] },
+  { lang:'rust', diff:'mid', text:'Optionのアンラップ（エラー時パニック）', code:'let val = some_option.___();', answer:'unwrap', choices:['unwrap','get','unpack','extract'] },
+  { lang:'rust', diff:'mid', text:'ベクタの生成マクロ', code:'let v = ___[1, 2, 3];', answer:'vec!', choices:['vec!','Vec::new','array!','list!'] },
+  { lang:'rust', diff:'adv', text:'トレイト実装', code:'___ Display for Point {\n    ...\n}', answer:'impl', choices:['impl','trait','for','use'] },
+  { lang:'rust', diff:'adv', text:'ライフタイム注釈', code:"fn longest<'a>(x: &'a str, y: &___ str) -> &'a str", answer:"'a", choices:["'a","'b","'static","'_"] },
+];
+
+// Fix malformed question
+const QUESTIONS = ALL_QUESTIONS.filter(q => q.answer !== undefined && q.choices && q.choices.length === 4);
+
+let filteredLang = '';
+let filteredDiff = '';
+let quizList = [];
+let currentIdx = 0;
+let score = 0;
+let answered = false;
+let startTime = 0;
+let totalTime = 0;
+
+function getDailySeed() {
+  const d = new Date();
+  return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
+}
+
+function seededShuffle(arr, seed) {
+  const a = [...arr];
+  let s = seed;
+  for (let i = a.length - 1; i > 0; i--) {
+    s = (s * 1664525 + 1013904223) & 0xffffffff;
+    const j = Math.abs(s) % (i + 1);
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function getFilteredQuestions() {
+  let q = QUESTIONS;
+  if (filteredLang) q = q.filter(x => x.lang === filteredLang);
+  if (filteredDiff) q = q.filter(x => x.diff === filteredDiff);
+  return q;
+}
+
+function setLang(l) {
+  filteredLang = l;
+  ['all','python','js','rust'].forEach(x => {
+    const btn = document.getElementById(`lang_${x}`);
+    btn.classList.toggle('border-yellow-400', (l === '' && x === 'all') || l === x);
+    btn.setAttribute('aria-pressed', (l === '' && x === 'all') || l === x ? 'true' : 'false');
+  });
+  restartQuiz();
+}
+
+function setDiff(d) {
+  filteredDiff = d;
+  ['all','beginner','mid','adv'].forEach(x => {
+    const btn = document.getElementById(`diff_${x}`);
+    btn.classList.toggle('border-yellow-400', (d === '' && x === 'all') || d === x);
+    btn.setAttribute('aria-pressed', (d === '' && x === 'all') || d === x ? 'true' : 'false');
+  });
+  restartQuiz();
+}
+
+function restartQuiz() {
+  score = 0;
+  currentIdx = 0;
+  answered = false;
+  totalTime = 0;
+  const pool = getFilteredQuestions();
+  const seed = getDailySeed();
+  quizList = seededShuffle(pool, seed).slice(0, 10);
+  document.getElementById('finalResult').classList.add('hidden');
+  document.getElementById('nextBtn').classList.add('hidden');
+  if (quizList.length === 0) {
+    document.getElementById('questionCard').innerHTML = '<p class="text-gray-400 text-center py-8">該当する問題がありません</p>';
+    return;
+  }
+  renderQuestion();
+}
+
+function diffLabel(d) {
+  return { beginner: '入門', mid: '中級', adv: '上級' }[d] || d;
+}
+function langColor(l) {
+  return { python:'bg-yellow-800 text-yellow-200', js:'bg-blue-800 text-blue-200', rust:'bg-orange-800 text-orange-200' }[l] || 'bg-gray-700 text-gray-300';
+}
+function diffColor(d) {
+  return { beginner:'bg-green-800 text-green-200', mid:'bg-yellow-800 text-yellow-200', adv:'bg-red-800 text-red-200' }[d] || 'bg-gray-700 text-gray-300';
+}
+
+function renderQuestion() {
+  if (currentIdx >= quizList.length) { showFinal(); return; }
+  const q = quizList[currentIdx];
+  answered = false;
+  startTime = performance.now();
+
+  document.getElementById('progressLabel').textContent = `問題 ${currentIdx + 1} / ${quizList.length}`;
+  document.getElementById('scoreLabel').textContent = `正解: ${score}`;
+  document.getElementById('progressBar').style.width = `${(currentIdx / quizList.length) * 100}%`;
+  document.getElementById('timeLabel').textContent = '-';
+
+  document.getElementById('langBadge').textContent = q.lang.toUpperCase();
+  document.getElementById('langBadge').className = `text-xs px-2 py-1 rounded-full ${langColor(q.lang)}`;
+  document.getElementById('diffBadge').textContent = diffLabel(q.diff);
+  document.getElementById('diffBadge').className = `text-xs px-2 py-1 rounded-full ${diffColor(q.diff)}`;
+
+  document.getElementById('questionText').textContent = q.text;
+  document.getElementById('codeDisplay').textContent = q.code;
+
+  const grid = document.getElementById('choiceGrid');
+  grid.innerHTML = q.choices.map(c =>
+    `<button onclick="answer('${c.replace(/'/g,"\\'")}','${q.answer.replace(/'/g,"\\'")}',this)"
+      class="p-3 bg-gray-700 hover:bg-gray-600 rounded-lg text-sm font-mono text-left focus:outline-none focus:ring-2 focus:ring-blue-400"
+      aria-label="選択肢: ${c}">${c}</button>`
+  ).join('');
+
+  document.getElementById('feedbackBox').classList.add('hidden');
+  document.getElementById('nextBtn').classList.add('hidden');
+}
+
+function answer(selected, correct, btn) {
+  if (answered) return;
+  answered = true;
+  const rt = Math.round(performance.now() - startTime);
+  totalTime += rt;
+  document.getElementById('timeLabel').textContent = `${rt}ms`;
+
+  const isCorrect = selected === correct;
+  if (isCorrect) score++;
+
+  // Color all buttons
+  document.querySelectorAll('#choiceGrid button').forEach(b => {
+    b.disabled = true;
+    if (b.textContent.trim() === correct) b.className = b.className.replace('bg-gray-700','bg-green-700').replace('hover:bg-gray-600','');
+    else if (b === btn && !isCorrect) b.className = b.className.replace('bg-gray-700','bg-red-700').replace('hover:bg-gray-600','');
+  });
+
+  const fb = document.getElementById('feedbackBox');
+  fb.classList.remove('hidden');
+  if (isCorrect) {
+    fb.className = 'mt-4 p-3 rounded-lg text-sm bg-green-900 text-green-200';
+    fb.textContent = `✅ 正解！（${rt}ms）`;
+  } else {
+    fb.className = 'mt-4 p-3 rounded-lg text-sm bg-red-900 text-red-200';
+    fb.textContent = `❌ 不正解。正解は「${correct}」です。`;
+  }
+  document.getElementById('scoreLabel').textContent = `正解: ${score}`;
+
+  if (currentIdx + 1 >= quizList.length) {
+    setTimeout(showFinal, 1000);
+  } else {
+    document.getElementById('nextBtn').classList.remove('hidden');
+  }
+}
+
+function nextQuestion() {
+  currentIdx++;
+  renderQuestion();
+}
+
+function showFinal() {
+  document.getElementById('progressBar').style.width = '100%';
+  const pct = Math.round(score / quizList.length * 100);
+  const avg = quizList.length > 0 ? Math.round(totalTime / quizList.length) : 0;
+  const grade = pct >= 90 ? '🏆 優秀！' : pct >= 70 ? '👍 良好！' : pct >= 50 ? '📚 もう少し！' : '💪 要復習！';
+
+  const result = document.getElementById('finalResult');
+  result.classList.remove('hidden');
+  result.innerHTML = `
+    <div class="text-3xl mb-2">${grade}</div>
+    <div class="text-xl font-bold text-green-400 mb-1">${score} / ${quizList.length} 正解（${pct}%）</div>
+    <div class="text-sm text-gray-400">平均応答時間: ${avg}ms</div>
+    <button onclick="restartQuiz()" class="mt-4 px-6 py-2 bg-blue-600 hover:bg-blue-500 rounded-lg font-semibold focus:outline-none focus:ring-2 focus:ring-blue-400">もう一度</button>`;
+  document.getElementById('nextBtn').classList.add('hidden');
+}
+
+setLang('');
+setDiff('');
+restartQuiz();
+</script>
+</body>
+</html>
